@@ -1,9 +1,9 @@
+/* --- Definição dos Endereços dos Registradores --- */
 #define SIM_SCGC5       (*((volatile unsigned int*)0x40048038))
 #define PORTB_PCR19     (*((volatile unsigned int*)0x4004A04C))
 #define GPIOB_PDOR      (*((volatile unsigned int*)0x400FF040))
 #define GPIOB_PDDR      (*((volatile unsigned int*)0x400FF054))
 
-/* Protótipo da função de atraso */
 void delayMs(int n);
 
 int main(void) {
@@ -40,12 +40,15 @@ int main(void) {
 
 /* --- Função de espera fornecida no Slide 2 --- */
 // (Corrigido o 'Void' com V maiúsculo do slide para 'void' padrão do C)
+/* --- Função de espera corrigida com volatile --- */
 void delayMs(int n) {
-    int i;
-    int j;
+    volatile int i; // O volatile impede o compilador de otimizar/apagar o loop
+    volatile int j;
+    
     for (i = 0; i < n; i++) {
-        for (j = 0; j < 7000; j++) {
-            // Loop vazio para gastar ciclos de clock
+        for (j = 0; j < 3500; j++) { 
+            // Nota: Se o clock real for de 21MHz, o valor 3500 ou 7000 
+            // serve para calibrar o tempo. Ajuste se achar muito lento/rápido.
         }
     }
 }
