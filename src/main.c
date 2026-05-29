@@ -1,35 +1,62 @@
-/* --- Definição dos Endereços dos Registradores --- */
-#define SIM_SCGC5 (*((volatile unsigned int *)0x40048038))
-#define PORTB_PCR19 (*((volatile unsigned int *)0x4004A04C))
-#define GPIOB_PDOR (*((volatile unsigned int *)0x400FF040))
-#define GPIOB_PDDR (*((volatile unsigned int *)0x400FF054))
+#include "MKL25Z4.h"
 
-void delayMs(int n);
+void init_LEDs(void) {
+    SIM->SCGC5 |= SIM_SCGC5_PORTB_MASK | SIM_SCGC5_PORTD_MASK;
 
-int main(void)
-{
+    PORTB->PCR[19] = PORT_PCR_MUX(1); 
+    PORTD->PCR[1] = PORT_PCR_MUX(1);  
+    GPIOB->PDDR |= (1 << 19);
+    GPIOD->PDDR |= (1 << 1);
 
-    SIM_SCGC5 |= (1 << 10);
-    PORTB_PCR19 = (1 << 8);
-    GPIOB_PDDR |= (1 << 19);
-    while (1)
-    {
-        GPIOB_PDOR &= ~(1 << 19);
-        delayMs(1000);
-        GPIOB_PDOR |= (1 << 19);
-        delayMs(1000);
+    GPIOB->PSOR |= (1 << 19); 
+    GPIOD->PSOR |= (1 << 1);  
+}
+
+void init_ADC(void) {
+
+    SIM->SCGC6 |= SIM_SCGC6_ADC0_MASK;
+    SIM->SCGC5 |= SIM_SCGC5_PORTE_MASK;
+
+    PORTE->PCR[20] &= ~PORT_PCR_MUX_MASK; 
+
+    ADC0->CFG1 = ADC_CFG1_MODE(1); 
+}
+
+uint16_t read_ADC(uint8_t channel) {
+
+    ADC0->SC1[0] = channel;
+
+    while (!(ADC0->SC1[0] & ADC_SC1_COCO_MASK));
+
+    return ADC0->R[0];
+}
+
+int main(void) {
+    uint16_t valor_adc;
+
+    init_LEDs();
+    init_ADC();
+
+    for(;;) {
+        valor_adc = read_ADC(0);
+
+
+        if (valor_adc > 3800) { 
+
+            GPIOD->PCOR |= (1 << 1);  
+            GPIOB->PSOR |= (1 << 19); 
+        } 
+        else if (valor_adc < 300) {
+ 
+            GPIOB->PCOR |= (1 << 19); 
+            GPIOD->PSOR |= (1 << 1);  
+        } 
+        else {
+       
+            GPIOB->PSOR |= (1 << 19); 
+            GPIOD->PSOR |= (1 << 1);  
+        }
     }
 
     return 0;
-}
-void delayMs(int n)
-{
-    volatile int i;
-    volatile int j;
-    for (i = 0; i < n; i++)
-    {
-        for (j = 0; j < 3500; j++)
-        {
-        }
-    }
 }
