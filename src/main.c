@@ -1,59 +1,33 @@
-typedef unsigned int uint32_t;
-typedef unsigned short uint16_t;
-typedef unsigned char uint8_t;
-
-#define SIM_SCGC5 (*((volatile uint32_t *)0x40048038))
-#define SIM_SCGC6 (*((volatile uint32_t *)0x4004803C))
-#define PORTB_PCR19 (*((volatile uint32_t *)0x4004A04C))
-#define PORTD_PCR1 (*((volatile uint32_t *)0x4004C004))
-#define PORTE_PCR20 (*((volatile uint32_t *)0x4004D050))
-#define GPIOB_PSOR (*((volatile uint32_t *)0x400FF044))
-#define GPIOB_PCOR (*((volatile uint32_t *)0x400FF048))
-#define GPIOB_PDDR (*((volatile uint32_t *)0x400FF054))
-#define GPIOD_PSOR (*((volatile uint32_t *)0x400FF0C4))
-#define GPIOD_PCOR (*((volatile uint32_t *)0x400FF0C8))
-#define GPIOD_PDDR (*((volatile uint32_t *)0x400FF0D4))
-#define ADC0_SC1A (*((volatile uint32_t *)0x4003B000))
-#define ADC0_CFG1 (*((volatile uint32_t *)0x4003B008))
-#define ADC0_RA (*((volatile uint32_t *)0x4003B010))
-
+#include "MKL25Z4.h"
 void init_LEDs(void)
 {
-    SIM_SCGC5 |= (1 << 10) | (1 << 12);
-
-    PORTB_PCR19 = (1 << 8);
-    PORTD_PCR1 = (1 << 8);
-
-    GPIOB_PDDR |= (1 << 19);
-    GPIOD_PDDR |= (1 << 1);
-
-    GPIOB_PSOR |= (1 << 19);
-    GPIOD_PSOR |= (1 << 1);
+    SIM->SCGC5 |= SIM_SCGC5_PORTB_MASK | SIM_SCGC5_PORTD_MASK;
+    PORTB->PCR[19] = PORT_PCR_MUX(1);
+    PORTD->PCR[1] = PORT_PCR_MUX(1);
+    GPIOB->PDDR |= (1 << 19);
+    GPIOD->PDDR |= (1 << 1);
+    GPIOB->PSOR |= (1 << 19);
+    GPIOD->PSOR |= (1 << 1);
 }
-
 void init_ADC(void)
 {
-    SIM_SCGC5 |= (1 << 13);
-    SIM_SCGC6 |= (1 << 27);
-
-    PORTE_PCR20 &= ~(7 << 8);
-    ADC0_CFG1 = (1 << 2);
+    SIM->SCGC6 |= SIM_SCGC6_ADC0_MASK;
+    SIM->SCGC5 |= SIM_SCGC5_PORTE_MASK;
+    PORTE->PCR[20] &= ~PORT_PCR_MUX_MASK;
+    ADC0->CFG1 = ADC_CFG1_MODE(1);
 }
 
 uint16_t read_ADC(uint8_t channel)
 {
-    ADC0_SC1A = channel;
-
-    while (!(ADC0_SC1A & (1 << 7)))
+    ADC0->SC1[0] = channel;
+    while (!(ADC0->SC1[0] & ADC_SC1_COCO_MASK))
         ;
-
-    return ADC0_RA;
+    return ADC0->R[0];
 }
 
 int main(void)
 {
     uint16_t valor_adc;
-
     init_LEDs();
     init_ADC();
 
@@ -63,18 +37,18 @@ int main(void)
 
         if (valor_adc > 3800)
         {
-            GPIOD_PCOR |= (1 << 1);
-            GPIOB_PSOR |= (1 << 19);
+            GPIOD->PCOR |= (1 << 1);
+            GPIOB->PSOR |= (1 << 19);
         }
         else if (valor_adc < 300)
         {
-            GPIOB_PCOR |= (1 << 19);
-            GPIOD_PSOR |= (1 << 1);
+            GPIOB->PCOR |= (1 << 19);
+            GPIOD->PSOR |= (1 << 1);
         }
         else
         {
-            GPIOB_PSOR |= (1 << 19);
-            GPIOD_PSOR |= (1 << 1);
+            GPIOB->PSOR |= (1 << 19);
+            GPIOD->PSOR |= (1 << 1);
         }
     }
 
